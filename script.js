@@ -3,6 +3,7 @@ const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
 let musicPlaying = false;
 let musicTimeoutId = null;
+let bgMusic = null;
 
 function initAudio() {
     if (!audioCtx) {
@@ -129,58 +130,26 @@ function playCatchSound() {
 }
 
 // ==================== BACKGROUND MUSIC ====================
-let musicGainNode = null;
 
 function startMusic() {
     try {
-        initAudio();
         if (musicPlaying) return;
+        if (!bgMusic) {
+            bgMusic = new Audio('https://res.cloudinary.com/dwphcgygq/video/upload/v1771004745/Connie_Francis_-_Pretty_Little_Baby_Official_Audio_o7uove.mp3');
+            bgMusic.loop = true;
+            bgMusic.volume = 0.3;
+        }
+        bgMusic.play();
         musicPlaying = true;
         document.getElementById('music-toggle').textContent = '🎵';
-
-        musicGainNode = audioCtx.createGain();
-        musicGainNode.gain.setValueAtTime(0.06, audioCtx.currentTime);
-        musicGainNode.connect(audioCtx.destination);
-
-        const melody = [
-            262, 294, 330, 349, 392, 349, 330, 294,
-            330, 349, 392, 440, 392, 349, 330, 294,
-            262, 330, 392, 523, 392, 330, 262, 294,
-            330, 349, 392, 440, 523, 440, 392, 349
-        ];
-        const noteDuration = 0.25;
-        const loopDuration = melody.length * noteDuration;
-
-        function playLoop() {
-            if (!musicPlaying) return;
-            const now = audioCtx.currentTime;
-            melody.forEach((freq, i) => {
-                const osc = audioCtx.createOscillator();
-                const noteGain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(freq, now + i * noteDuration);
-                osc.connect(noteGain);
-                noteGain.connect(musicGainNode);
-                noteGain.gain.setValueAtTime(0.5, now + i * noteDuration);
-                noteGain.gain.exponentialRampToValueAtTime(0.01, now + i * noteDuration + noteDuration * 0.9);
-                osc.start(now + i * noteDuration);
-                osc.stop(now + i * noteDuration + noteDuration);
-            });
-            musicTimeoutId = setTimeout(playLoop, loopDuration * 1000);
-        }
-        playLoop();
     } catch (e) { /* audio not supported */ }
 }
 
 function stopMusic() {
     musicPlaying = false;
     document.getElementById('music-toggle').textContent = '🔇';
-    if (musicTimeoutId) {
-        clearTimeout(musicTimeoutId);
-        musicTimeoutId = null;
-    }
-    if (musicGainNode) {
-        try { musicGainNode.gain.setValueAtTime(0, audioCtx.currentTime); } catch (e) {}
+    if (bgMusic) {
+        bgMusic.pause();
     }
 }
 
